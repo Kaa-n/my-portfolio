@@ -1,0 +1,357 @@
+.page {
+  --surface: #010610;
+  --text: #f2efe9;
+  --muted: #aaa59c;
+  min-height: 100vh;
+  overflow: clip;
+  background: #010610;
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.header,
+.checks {
+  width: min(100% - 3rem, 76rem);
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  min-height: min(78svh, 52rem);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: 4rem;
+}
+
+.backLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.backLink:hover {
+  color: var(--text);
+}
+
+.backLink:focus-visible,
+.retryButton:focus-visible,
+.cameraRecordButton:focus-visible {
+  outline: 2px solid #e8ba84;
+  outline-offset: 4px;
+}
+
+.header > .backLink {
+  margin-bottom: clamp(3rem, 10vh, 7rem);
+}
+
+.eyebrow,
+.stageIndex,
+.stageEyebrow {
+  margin: 0;
+  color: #d7ad7d;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  max-width: 13ch;
+  margin: 1.15rem 0 1rem;
+  font-size: clamp(3rem, 8vw, 7.5rem);
+  font-weight: 400;
+  letter-spacing: -0.075em;
+  line-height: 0.98;
+}
+
+.intro {
+  max-width: 39rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.7;
+}
+
+.assetPath {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+  color: #d0cbc3;
+  font-size: 0.8rem;
+}
+
+.assetPath code {
+  color: var(--text);
+  font-size: inherit;
+}
+
+.statusDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #a7c993;
+  box-shadow: 0 0 0.8rem #a7c99399;
+}
+
+.stage {
+  position: relative;
+  min-height: 100svh;
+  border-block: 1px solid #ffffff12;
+  background: var(--surface);
+}
+
+.stickyStage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: #010610;
+}
+
+.stageGrid {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image:
+    linear-gradient(#ffffff0b 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0b 1px, transparent 1px);
+  background-position: center;
+  background-size: 5rem 5rem;
+  mask-image: radial-gradient(ellipse at center, black 5%, transparent 78%);
+}
+
+.canvasLayer {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+}
+
+.canvasLayer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.stageOverlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stageIndex {
+  position: absolute;
+  top: clamp(1.5rem, 5vw, 4rem);
+  left: clamp(1.5rem, 7vw, 7rem);
+  color: #ded8ce;
+}
+
+.cameraPanel {
+  position: absolute;
+  top: clamp(1.5rem, 5vw, 4rem);
+  right: clamp(1.5rem, 7vw, 7rem);
+  display: grid;
+  width: min(21rem, calc(100% - 3rem));
+  justify-items: start;
+  gap: 0.65rem;
+  pointer-events: auto;
+}
+
+.cameraInstructions,
+.cameraSaveStatus {
+  margin: 0;
+  color: #d4cdc3;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.cameraRecordButton {
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #ffffff50;
+  border-radius: 99px;
+  background: #010610c9;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.cameraRecordButton:hover {
+  border-color: #e8ba84;
+  background: #172235;
+}
+
+.cameraSaveStatus {
+  max-width: 21rem;
+  min-height: 1.2em;
+  color: #aaa59c;
+}
+
+.stageCaption {
+  position: absolute;
+  bottom: clamp(2rem, 8vh, 6rem);
+  left: clamp(1.5rem, 7vw, 7rem);
+  max-width: 28rem;
+}
+
+.stageCaption h2 {
+  margin: 0.7rem 0;
+  font-size: clamp(1.8rem, 4vw, 3.5rem);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.stageCaption > p:last-child {
+  max-width: 25rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.sceneMessage {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  color: var(--text);
+  background: #11100ff2;
+  text-align: center;
+}
+
+.retryButton {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #ffffff40;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.modelLoading {
+  display: block;
+  padding: 0.8rem 1rem;
+  border: 1px solid #ffffff26;
+  border-radius: 99px;
+  background: #11100fd9;
+  color: var(--text);
+  font: 0.8rem Arial, Helvetica, sans-serif;
+  white-space: nowrap;
+}
+
+.checks {
+  padding-block: clamp(5rem, 12vw, 10rem);
+}
+
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin-block: 2rem 4rem;
+}
+
+.checkGrid article {
+  padding-top: 1.25rem;
+  border-top: 1px solid #ffffff30;
+}
+
+.checkGrid h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.checkGrid p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.credit {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.credit a {
+  color: var(--text);
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 700px) {
+  .header,
+  .checks {
+    width: min(100% - 2rem, 76rem);
+  }
+
+  .header {
+    min-height: 75svh;
+    padding-block: 2.5rem;
+  }
+
+  .header > .backLink {
+    margin-bottom: 4rem;
+  }
+
+  .assetPath {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .stickyStage {
+    min-height: 32rem;
+  }
+
+  .stageIndex {
+    top: 1.5rem;
+    left: 1rem;
+  }
+
+  .stageCaption {
+    right: 1rem;
+    bottom: 2rem;
+    left: 1rem;
+  }
+
+  .stageCaption h2 {
+    max-width: 12ch;
+  }
+
+  .cameraPanel {
+    top: 4.25rem;
+    right: 1rem;
+    width: min(18rem, calc(100% - 2rem));
+  }
+
+  .checkGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backLink {
+    transition: none;
+  }
+}
