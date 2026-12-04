@@ -7,6 +7,9 @@ import type { ReactNode } from "react";
 import type { CameraCaptureRef, CameraPose } from "./ModelCanvas";
 import styles from "./ModelTestExperience.module.css";
 
+// Ubah ke true untuk mengaktifkan kontrol kamera.
+const CAMERA_CONTROLS_ENABLED = false;
+
 const ModelCanvas = dynamic(() => import("./ModelCanvas"), {
   ssr: false,
   loading: () => (
@@ -154,48 +157,37 @@ export default function ModelTestExperience() {
 
   return (
     <main className={styles.page} id="top">
-      {/*<header className={styles.header}>*/}
-      {/*  <Link className={styles.backLink} href="/">*/}
-      {/*    <span aria-hidden="true">←</span> Kembali*/}
-      {/*  </Link>*/}
-      {/*  <p className={styles.eyebrow}>PROTOTIPE</p>*/}
-      {/*  <h1>Terem, di ruang dan gerak.</h1>*/}
-      {/*  <p className={styles.intro}>*/}
-      {/*    Halaman uji .*/}
-      {/*  </p>*/}
-      {/*  <p className={styles.assetPath}>*/}
-      {/*    <span className={styles.statusDot} aria-hidden="true" />*/}
-      {/*    <code>/models/terem-v1-pbr.glb</code>*/}
-      {/*    <span>·</span>*/}
-      {/*    <span>WebGL / Three.js</span>*/}
-      {/*  </p>*/}
-      {/*</header>*/}
+      <header className={styles.header}>
+        <Link className={styles.backLink} href="/">
+          <span aria-hidden="true">←</span> Kembali
+        </Link>
+
+      </header>
 
       <section
-        aria-label="Pratinjau model Terem dengan kontrol kamera"
+        aria-label="Pratinjau model Terem"
         className={styles.stage}
       >
         <div className={styles.stickyStage}>
           <div className={styles.stageGrid} aria-hidden="true" />
           <SceneErrorBoundary>
-            <ModelCanvas cameraCaptureRef={cameraCaptureRef} />
+            <ModelCanvas
+              cameraCaptureRef={cameraCaptureRef}
+              cameraControlsEnabled={CAMERA_CONTROLS_ENABLED}
+            />
           </SceneErrorBoundary>
           <div className={styles.stageOverlay}>
             <p className={styles.stageIndex}>01</p>
             <div className={styles.cameraPanel}>
-              <p className={styles.cameraInstructions}>
-                Klik kiri + seret: orbit · Ctrl + klik kiri + seret: geser · klik
-                kanan + seret: putar arah pandang · roda: maju/mundur linear ·
-                pinch: zoom
-              </p>
-              <button
-                className={styles.cameraRecordButton}
-                onClick={recordCameraPosition}
-                type="button"
-              >
-                Catat posisi
-              </button>
-
+              {CAMERA_CONTROLS_ENABLED && (
+                <button
+                  className={styles.cameraRecordButton}
+                  onClick={recordCameraPosition}
+                  type="button"
+                >
+                  Catat posisi
+                </button>
+              )}
             </div>
             {/*<div className={styles.stageCaption}>*/}
             {/*  <p className={styles.stageEyebrow}>ORBIT &amp; PAN</p>*/}
@@ -209,33 +201,21 @@ export default function ModelTestExperience() {
       </section>
 
       <section className={styles.checks}>
-        <p className={styles.eyebrow}>YANG PERLU DIPERIKSA</p>
-        <div className={styles.checkGrid}>
-          <article>
-            <h2>01 — Siluet & material</h2>
-            <p>
-              Pastikan seluruh model terlihat, detail tidak terpotong, dan
-              material tetap terbaca di area terang maupun bayangan.
-            </p>
-          </article>
-          <article>
-            <h2>02 — Kamera & catatan</h2>
-            <p>
-              Putar dan zoom model, lalu simpan posisi kamera pilihan ke folder
-              docs untuk digunakan kembali.
-            </p>
-          </article>
-          <article>
-            <h2>03 — Perangkat & fallback</h2>
-            <p>
-              Coba mouse dan layar sentuh pada ukuran layar berbeda. Konten
-              halaman tetap tersedia jika WebGL tidak didukung.
-            </p>
-          </article>
-        </div>
-        <Link className={styles.backLink} href="#top">
-          Kembali ke atas <span aria-hidden="true">↑</span>
-        </Link>
+        {/*<p className={styles.eyebrow}>YANG PERLU DIPERIKSA</p>*/}
+        {/*<div className={styles.checkGrid}>*/}
+        {/*  <article>*/}
+        {/*
+        {/*  </article>*/}
+        {/*  <article>*/}
+        {/*
+        {/*  </article>*/}
+        {/*  <article>*/}
+        {/*
+        {/*  </article>*/}
+        {/*</div>*/}
+        {/*<Link className={styles.backLink} href="#top">*/}
+        {/*  Kembali ke atas <span aria-hidden="true">↑</span>*/}
+        {/*</Link>*/}
         <p className={styles.credit}>
           Model{" "}
           <a

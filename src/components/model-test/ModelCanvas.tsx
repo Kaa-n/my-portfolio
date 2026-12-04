@@ -7,39 +7,79 @@ import {
   OrbitControls,
   useGLTF,
 } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import {
-  AgXToneMapping,
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  DataTexture,
   MathUtils,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   MOUSE,
   Object3D,
+  RGBAFormat,
   Spherical,
-  SpotLight,
+  SpotLight as ThreeSpotLight,
+  Sprite,
+  SpriteMaterial,
+  Vector2,
   Vector3,
 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import styles from "./ModelTestExperience.module.css";
+import { SCENE_LIGHTING } from "./sceneLighting";
 
 const MODEL_URL = "/models/terem-v1-pbr.glb";
-const MODEL_SCALE = 0.02;
-const SOLID_WHITE_REPLACEMENT = "#0a1320";
-const WHEEL_TRAVEL_PER_PIXEL = 0.002;
-const RED_SPOTLIGHT_SOURCE: [number, number, number] = [
-  -0.228, -0.7924, 0.2308,
+const MODEL_SCALE = 0.02; // scale of the model
+const WHEEL_TRAVEL_PER_PIXEL = 0.002; // how much the wheels travel per pixel
+const MOUSE_PARALLAX_DISTANCE = 0.025;
+const SNOW_PARTICLE_COUNT = SCENE_LIGHTING.snow.count; // number of snow particles
+const INITIAL_CAMERA_POSITION: [number, number, number] = [
+  -0.236, -0.8602, -0.2392,
 ];
-const RED_SPOTLIGHT_TARGET: [number, number, number] = [
-  0.6466, -1.2423, -1.395,
+const INITIAL_CAMERA_TARGET: [number, number, number] = [
+  0.6355, -0.7982, 2.4406,
 ];
+
+function getSnowNoise(index: number, salt: number) { // noise function for snow particles
+  const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;// noise value
+  return value - Math.floor(value); // noise value
+}
+
+function createRadialGlowTexture() { // radial glow texture for snow particles
+  const size = 64; // size of the texture
+  const data = new Uint8Array(size * size * 4); // data for the texture
+
+  for (let y = 0; y < size; y += 1) { // loop through each pixel in the texture
+    for (let x = 0; x < size; x += 1) {
+      const normalizedX = ((x + 0.5) / size) * 2 - 1;
+      const normalizedY = ((y + 0.5) / size) * 2 - 1;
+      const radius = Math.sqrt(normalizedX ** 2 + normalizedY ** 2);
+      const alpha = Math.round(Math.pow(Math.max(0, 1 - radius), 2.5) * 255);
+      const index = (y * size + x) * 4;
+
+      data[index] = 255;
+      data[index + 1] = 255;
+      data[index + 2] = 255;
+      data[index + 3] = alpha;
+    }
+  }
+
+  const texture = new DataTexture(data, size, size, RGBAFormat);
+  texture.needsUpdate = true;
+  return texture;
+}
 
 export type CameraPose = {
   position: [number, number, number];
@@ -68,6 +108,8 @@ function AnimatedModel() {
 
   useEffect(() => {
     model.updateWorldMatrix(true, true);
+    const blueEmitterPositions: Vector3[] = [];
+    const matCfg = SCENE_LIGHTING.materials;
 
     model.traverse((child) => {
       if (!(child instanceof Mesh)) return;
@@ -78,48 +120,142 @@ function AnimatedModel() {
       const materials = Array.isArray(child.material)
         ? child.material
         : [child.material];
+      const isBakedSnowflakes = materials.some(
+        (material) => material.name.toLowerCase() === "snejinka",
+      );
+
+      if (isBakedSnowflakes) {
+        child.visible = false;
+        return;
+      }
+
+      const hasBlueEmitter = materials.some(
+        (material) =>
+          material instanceof MeshStandardMaterial &&
+          material.emissive.b > material.emissive.r * 1.4 &&
+          material.emissive.b > material.emissive.g * 1.05,
+      );
+
+      if (hasBlueEmitter && blueEmitterPositions.length < 12) {
+        child.geometry.computeBoundingBox();
+        const box = child.geometry.boundingBox;
+        const meshSize = box?.getSize(new Vector3());
+        const meshCenter = box?.getCenter(new Vector3());
+
+        // Hanya pasang sprite halo pada emitter menara/papan yang terlokalisasi
+        // (bukan mesh lantai/halaman yang ukurannya besar).
+        if (meshCenter && meshSize && meshSize.length() < 25) {
+          const emitterPosition = model.worldToLocal(
+            child.localToWorld(meshCenter),
+          );
+          const isNearExistingEmitter = blueEmitterPositions.some(
+            (position) => position.distanceToSquared(emitterPosition) < 36,
+          );
+
+          if (!isNearExistingEmitter) {
+            blueEmitterPositions.push(emitterPosition.clone());
+          }
+        }
+      }
 
       materials.forEach((material) => {
         if (!(material instanceof MeshStandardMaterial)) return;
 
-        const isEmissive = material.emissive.getHex() !== 0;
+        const name = material.name.toLowerCase();
 
-        if (!isEmissive) {
-          material.roughness = Math.max(material.roughness, 0.7);
-
-          if (material.color.getHex() === 0xffffff) {
-            material.color.set(SOLID_WHITE_REPLACEMENT);
+        if (name === "tros") {
+          material.emissive.setHex(0);
+          material.emissiveIntensity = 0;
+          material.toneMapped = true;
+          material.color.set(matCfg.wireAlbedo);
+          material.roughness = 0.78;
+          if (material instanceof MeshPhysicalMaterial) {
+            material.ior = matCfg.fixedIor;
+            material.specularIntensity = matCfg.matteSpecularIntensity;
           }
+          return;
         }
 
-        if (isEmissive) {
-          material.emissiveIntensity = 1.5;
+        if (name === "pnl_on") {
+          material.emissive.set(matCfg.signEmissiveColor);
+          material.emissiveIntensity = matCfg.signEmissiveIntensity;
           material.toneMapped = false;
+          return;
+        }
+
+        if (name === "blue_light" || name === "blue_light2") {
+          material.emissiveIntensity = matCfg.blueEmissiveIntensity;
+          material.toneMapped = false;
+          return;
+        }
+
+        if (name === "red_light" || name === "material") {
+          material.emissive.set(matCfg.redEmissiveColor);
+          material.emissiveIntensity = matCfg.redEmissiveIntensity;
+          material.toneMapped = true;
+          return;
+        }
+
+        if (name === "screen") {
+          material.emissiveIntensity = matCfg.screenEmissiveIntensity;
+          material.toneMapped = true;
+          return;
+        }
+
+        const isSnowSurface =
+          name === "snow" || name === "displ" || name === "flat";
+        const isGlass = name === "glass";
+
+        if (material.color.getHex() === 0xffffff) {
+          material.color.set(
+            isSnowSurface ? matCfg.snowAlbedo : matCfg.whiteAlbedo,
+          );
+        } else if (name === "snow") {
+          material.color.set(matCfg.snowAlbedo);
+        }
+
+        if (!isGlass) {
+          material.roughness = Math.max(
+            material.roughness,
+            isSnowSurface
+              ? matCfg.snowRoughnessFloor
+              : matCfg.matteRoughnessFloor,
+          );
+        }
+
+        if (material instanceof MeshPhysicalMaterial) {
+          material.ior = isGlass ? 1.5 : matCfg.fixedIor;
+          if (!isGlass && name !== "provoda") {
+            material.specularIntensity = matCfg.matteSpecularIntensity;
+          }
         }
       });
     });
 
-    const redSpotlight = new SpotLight(
-      "#ff2b1c",
-      2,
-      1.2,
-      MathUtils.degToRad(26),
-      0.95,
-      2,
-    );
-    const redSpotlightTarget = new Object3D();
-    redSpotlight.position.copy(
-      model.worldToLocal(new Vector3(...RED_SPOTLIGHT_SOURCE)),
-    );
-    redSpotlightTarget.position.copy(
-      model.worldToLocal(new Vector3(...RED_SPOTLIGHT_TARGET)),
-    );
-    redSpotlight.target = redSpotlightTarget;
-    model.add(redSpotlight, redSpotlightTarget);
+    const glowTexture = createRadialGlowTexture();
+    const towerCfg = SCENE_LIGHTING.towerCyanLight;
+    const blueGlowMaterial = new SpriteMaterial({
+      blending: AdditiveBlending,
+      color: towerCfg.glowSpriteColor,
+      depthWrite: false,
+      map: glowTexture,
+      opacity: towerCfg.glowSpriteOpacity,
+      toneMapped: false,
+      transparent: true,
+    });
+    const blueGlowSprites = blueEmitterPositions.map((position) => {
+      const glow = new Sprite(blueGlowMaterial);
+      glow.position.copy(position);
+      glow.scale.set(towerCfg.glowSpriteScale, towerCfg.glowSpriteScale, 1);
+      model.add(glow);
+      return glow;
+    });
 
     invalidate();
     return () => {
-      model.remove(redSpotlight, redSpotlightTarget);
+      model.remove(...blueGlowSprites);
+      blueGlowMaterial.dispose();
+      glowTexture.dispose();
     };
   }, [invalidate, model]);
 
@@ -127,6 +263,222 @@ function AnimatedModel() {
     <Center>
       <primitive object={model} dispose={null} scale={MODEL_SCALE} />
     </Center>
+  );
+}
+
+function Snowfall({ active }: { active: boolean }) {
+  const pointsRef = useRef<import("three").Points>(null);
+  const cyclesRef = useRef(new Uint16Array(SNOW_PARTICLE_COUNT));
+  const particles = useMemo(() => {
+    const positions = new Float32Array(SNOW_PARTICLE_COUNT * 3);
+    const fallSpeeds = new Float32Array(SNOW_PARTICLE_COUNT);
+    const driftPhases = new Float32Array(SNOW_PARTICLE_COUNT);
+
+    for (let index = 0; index < SNOW_PARTICLE_COUNT; index += 1) {
+      positions[index * 3] = getSnowNoise(index, 1) * 1.9 - 0.95;
+      positions[index * 3 + 1] = getSnowNoise(index, 2) * 2.7 - 1.35;
+      positions[index * 3 + 2] = getSnowNoise(index, 3) * 1.5 - 0.75;
+      fallSpeeds[index] = 0.12 + getSnowNoise(index, 4) * 0.16;
+      driftPhases[index] = getSnowNoise(index, 5) * Math.PI * 2;
+    }
+
+    return { driftPhases, fallSpeeds, positions };
+  }, []);
+  const geometry = useMemo(() => {
+    const particleGeometry = new BufferGeometry();
+    particleGeometry.setAttribute(
+      "position",
+      new BufferAttribute(particles.positions, 3),
+    );
+    return particleGeometry;
+  }, [particles]);
+
+  const snowTexture = useMemo(() => createRadialGlowTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      snowTexture.dispose();
+    };
+  }, [geometry, snowTexture]);
+
+  useFrame(({ clock }, delta) => {
+    const points = pointsRef.current;
+    if (!active || !points) return;
+
+    const frameDelta = Math.min(delta, 0.05);
+    const positionAttribute = points.geometry.getAttribute(
+      "position",
+    ) as BufferAttribute;
+    const positions = positionAttribute.array as Float32Array;
+
+    for (let index = 0; index < SNOW_PARTICLE_COUNT; index += 1) {
+      const xIndex = index * 3;
+      const yIndex = xIndex + 1;
+      const zIndex = xIndex + 2;
+
+      positions[yIndex] -= particles.fallSpeeds[index] * frameDelta;
+      positions[xIndex] +=
+        Math.sin(clock.elapsedTime * 0.45 + particles.driftPhases[index]) *
+        0.025 *
+        frameDelta;
+
+      if (positions[yIndex] < -1.35) {
+        positions[yIndex] = 1.35;
+        cyclesRef.current[index] = (cyclesRef.current[index] + 1) % 1000;
+        const cycleIndex = index + cyclesRef.current[index] * SNOW_PARTICLE_COUNT;
+        positions[xIndex] = getSnowNoise(cycleIndex, 1) * 1.9 - 0.95;
+        positions[zIndex] = getSnowNoise(cycleIndex, 3) * 1.5 - 0.75;
+      }
+    }
+
+    positionAttribute.needsUpdate = true;
+  });
+
+  return (
+    <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
+      <pointsMaterial
+        color={SCENE_LIGHTING.snow.color}
+        depthWrite={false}
+        map={snowTexture}
+        opacity={SCENE_LIGHTING.snow.opacity}
+        size={SCENE_LIGHTING.snow.size}
+        sizeAttenuation
+        transparent
+      />
+    </points>
+  );
+}
+
+function SceneLights() {
+  const spotLightRef = useRef<ThreeSpotLight>(null);
+  const spotTarget = useMemo(() => {
+    const target = new Object3D();
+    target.position.set(...SCENE_LIGHTING.warmHeroLight.spillTarget);
+    return target;
+  }, []);
+
+  useEffect(() => {
+    const spot = spotLightRef.current;
+    if (!spot) return;
+    spotTarget.position.set(...SCENE_LIGHTING.warmHeroLight.spillTarget);
+    spot.target = spotTarget;
+  }, [spotTarget]);
+
+  const {
+    atmosphere,
+    environment,
+    worldLight,
+    moonLight,
+    warmHeroLight,
+    signAccentLight,
+    towerCyanLight,
+  } = SCENE_LIGHTING;
+
+  return (
+    <>
+      <fogExp2
+        attach="fog"
+        args={[atmosphere.fogColor, atmosphere.fogDensity]}
+      />
+      <Environment
+        environmentIntensity={environment.intensity}
+        resolution={environment.resolution}
+      >
+        {environment.lightformers.map((lf, index) => (
+          <Lightformer
+            key={index}
+            form={lf.form}
+            color={lf.color}
+            intensity={lf.intensity}
+            position={lf.position}
+            rotation={lf.rotation}
+            scale={lf.scale}
+          />
+        ))}
+      </Environment>
+
+      {/* World / Sky Ambient */}
+      <hemisphereLight
+        args={[
+          worldLight.skyColor,
+          worldLight.groundColor,
+          worldLight.intensity,
+        ]}
+      />
+
+      {/* Moonlight (Directional Sun Lamp) */}
+      <directionalLight
+        castShadow
+        color={moonLight.color}
+        intensity={moonLight.intensity}
+        position={moonLight.position}
+        shadow-bias={moonLight.shadowBias}
+        shadow-normalBias={moonLight.shadowNormalBias}
+        shadow-radius={moonLight.shadowRadius}
+        shadow-mapSize={moonLight.shadowMapSize}
+        shadow-camera-left={-moonLight.shadowFrustum}
+        shadow-camera-right={moonLight.shadowFrustum}
+        shadow-camera-top={moonLight.shadowFrustum}
+        shadow-camera-bottom={-moonLight.shadowFrustum}
+        shadow-camera-near={0.5}
+        shadow-camera-far={9}
+      />
+
+      {/* Warm Hero Core at Front-Right House Corner */}
+      <pointLight
+        castShadow
+        color={warmHeroLight.coreColor}
+        intensity={warmHeroLight.coreIntensity}
+        distance={warmHeroLight.coreDistance}
+        decay={warmHeroLight.coreDecay}
+        position={warmHeroLight.corePosition}
+        shadow-mapSize={warmHeroLight.shadowMapSize}
+        shadow-bias={warmHeroLight.shadowBias}
+        shadow-normalBias={warmHeroLight.shadowNormalBias}
+        shadow-radius={warmHeroLight.shadowRadius}
+        shadow-camera-near={0.03}
+        shadow-camera-far={1.2}
+      />
+
+      {/* Warm Hero Directional Spill Across Snow Mound & Pipes */}
+      <primitive object={spotTarget} />
+      <spotLight
+        ref={spotLightRef}
+        castShadow
+        color={warmHeroLight.spillColor}
+        intensity={warmHeroLight.spillIntensity}
+        distance={warmHeroLight.spillDistance}
+        decay={warmHeroLight.spillDecay}
+        angle={MathUtils.degToRad(warmHeroLight.spillAngleDeg)}
+        penumbra={warmHeroLight.spillPenumbra}
+        position={warmHeroLight.spillPosition}
+        shadow-mapSize={warmHeroLight.shadowMapSize}
+        shadow-bias={warmHeroLight.shadowBias}
+        shadow-normalBias={warmHeroLight.shadowNormalBias}
+        shadow-radius={warmHeroLight.shadowRadius}
+        shadow-camera-near={0.03}
+        shadow-camera-far={1.5}
+      />
+
+      {/* Vertical Sign Warm Accent */}
+      <pointLight
+        color={signAccentLight.color}
+        intensity={signAccentLight.intensity}
+        distance={signAccentLight.distance}
+        decay={signAccentLight.decay}
+        position={signAccentLight.position}
+      />
+
+      {/* Tower Cyan Core Fill */}
+      <pointLight
+        color={towerCyanLight.color}
+        intensity={towerCyanLight.intensity}
+        distance={towerCyanLight.distance}
+        decay={towerCyanLight.decay}
+        position={towerCyanLight.position}
+      />
+    </>
   );
 }
 
@@ -266,7 +618,7 @@ function ModelOrbitControls({
   return (
     <OrbitControls
       ref={controlsRef}
-      target={[0, 0, 0]}
+      target={INITIAL_CAMERA_TARGET}
       enablePan
       enableRotate
       enableZoom
@@ -282,12 +634,112 @@ function ModelOrbitControls({
   );
 }
 
+function InitialCameraAim() {
+  const { camera } = useThree();
+
+  useLayoutEffect(() => {
+    camera.lookAt(...INITIAL_CAMERA_TARGET);
+  }, [camera]);
+
+  return null;
+}
+
+function getCenteredParallax(value: number) {
+  const centeredValue = MathUtils.clamp(value, -1, 1);
+  return Math.sign(centeredValue) * centeredValue ** 2;
+}
+
+function MouseParallax() {
+  const { camera, gl } = useThree();
+  const pointer = useRef(new Vector2());
+  const basePosition = useMemo(
+    () => new Vector3(...INITIAL_CAMERA_POSITION),
+    [],
+  );
+  const target = useMemo(() => new Vector3(...INITIAL_CAMERA_TARGET), []);
+  const viewDirection = useMemo(
+    () => target.clone().sub(basePosition).normalize(),
+    [basePosition, target],
+  );
+  const right = useMemo(
+    () => viewDirection.clone().cross(new Vector3(0, 1, 0)).normalize(),
+    [viewDirection],
+  );
+  const up = useMemo(
+    () => right.clone().cross(viewDirection).normalize(),
+    [right, viewDirection],
+  );
+  const desiredPosition = useMemo(() => new Vector3(), []);
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+
+      const bounds = gl.domElement.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) return;
+
+      pointer.current.set(
+        MathUtils.clamp(
+          ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+          -1,
+          1,
+        ),
+        MathUtils.clamp(
+          ((event.clientY - bounds.top) / bounds.height) * 2 - 1,
+          -1,
+          1,
+        ),
+      );
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+    };
+  }, [gl]);
+
+  useFrame((_, delta) => {
+    desiredPosition
+      .copy(basePosition)
+      .addScaledVector(
+        right,
+        getCenteredParallax(pointer.current.x) * MOUSE_PARALLAX_DISTANCE,
+      )
+      .addScaledVector(
+        up,
+        -getCenteredParallax(pointer.current.y) * MOUSE_PARALLAX_DISTANCE,
+      );
+
+    camera.position.lerp(desiredPosition, 1 - Math.exp(-5 * delta));
+    camera.lookAt(target);
+  });
+
+  return null;
+}
+
 export default function ModelCanvas({
   cameraCaptureRef,
+  cameraControlsEnabled,
 }: {
   cameraCaptureRef: CameraCaptureRef;
+  cameraControlsEnabled: boolean;
 }) {
   const [webglAvailable] = useState(supportsWebGL2);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    const updateMotionPreference = () =>
+      setPrefersReducedMotion(motionPreference.matches);
+
+    updateMotionPreference();
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () =>
+      motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
 
   if (webglAvailable !== true) {
     return (
@@ -304,63 +756,37 @@ export default function ModelCanvas({
     <div className={styles.canvasLayer}>
       <Canvas
         shadows="percentage"
-        camera={{ fov: 40, position: [1.1, -0.16, 1.6] }}
-        dpr={[1, 1.5]}
-        frameloop="demand"
+        camera={{ fov: 40, position: INITIAL_CAMERA_POSITION }}
+        dpr={SCENE_LIGHTING.render.dpr}
+        frameloop={prefersReducedMotion ? "demand" : "always"}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
-          toneMapping: AgXToneMapping,
-          toneMappingExposure: 1,
+          toneMapping: SCENE_LIGHTING.render.toneMapping,
+          toneMappingExposure: SCENE_LIGHTING.render.toneMappingExposure,
         }}
       >
-        <Environment environmentIntensity={0.12} resolution={256}>
-          <Lightformer
-            form="rect"
-            color="#0a1320"
-            intensity={0.9}
-            position={[0, 6, 1]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={[10, 10, 1]}
-          />
-          <Lightformer
-            color="#0a1320"
-            intensity={0.45}
-            position={[4, 2, 4]}
-            scale={[6, 6, 1]}
-          />
-          <Lightformer
-            color="#0a1320"
-            intensity={0.4}
-            position={[-5, 2, -3]}
-            scale={[6, 8, 1]}
-          />
-        </Environment>
-        <hemisphereLight args={["#0a1320", "#0a1320", 1]} />
-        <directionalLight
-          castShadow
-          color="#0a1320"
-          intensity={0.8}
-          position={[3, 5, 4]}
-          shadow-bias={-0.0005}
-          shadow-mapSize={[1024, 1024]}
-        />
-        <pointLight
-          color="#42cfff"
-          intensity={0.55}
-          distance={4}
-          position={[-1.5, 0.3, 1]}
-        />
-        <ModelOrbitControls cameraCaptureRef={cameraCaptureRef} />
+        {!cameraControlsEnabled && (
+          <>
+            <InitialCameraAim />
+            {!prefersReducedMotion && <MouseParallax />}
+          </>
+        )}
+        <SceneLights />
+        <Snowfall active={!prefersReducedMotion} />
+        {cameraControlsEnabled && (
+          <ModelOrbitControls cameraCaptureRef={cameraCaptureRef} />
+        )}
         <Suspense fallback={null}>
           <AnimatedModel />
         </Suspense>
         <EffectComposer multisampling={0}>
           <Bloom
             mipmapBlur
-            luminanceThreshold={1.15}
-            intensity={0.2}
-            radius={0.65}
+            luminanceThreshold={SCENE_LIGHTING.bloom.luminanceThreshold}
+            luminanceSmoothing={SCENE_LIGHTING.bloom.luminanceSmoothing}
+            intensity={SCENE_LIGHTING.bloom.intensity}
+            radius={SCENE_LIGHTING.bloom.radius}
           />
         </EffectComposer>
       </Canvas>
