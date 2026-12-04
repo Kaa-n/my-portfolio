@@ -226,9 +226,9 @@ export const SCENE_LIGHTING: SceneLightingConfig = {
     radius: 0.75,
   },
   snow: {
-    count: 164,
+    count: 564,
     color: "#8fc5de",
-    opacity: 0.3,
-    size: 0.0055,
+    opacity: 0.9,
+    size: 0.0085,
   },
 };

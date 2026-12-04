@@ -157,12 +157,12 @@ export default function ModelTestExperience() {
 
   return (
     <main className={styles.page} id="top">
-      <header className={styles.header}>
-        <Link className={styles.backLink} href="/">
-          <span aria-hidden="true">←</span> Kembali
-        </Link>
+      {/*<header className={styles.header}>*/}
+      {/*  <Link className={styles.backLink} href="/">*/}
+      {/*    <span aria-hidden="true">←</span> Kembali*/}
+      {/*  </Link>*/}
 
-      </header>
+      {/*</header>*/}
 
       <section
         aria-label="Pratinjau model Terem"
@@ -201,7 +201,7 @@ export default function ModelTestExperience() {
       </section>
 
       <section className={styles.checks}>
-        {/*<p className={styles.eyebrow}>YANG PERLU DIPERIKSA</p>*/}
+        <p className={styles.eyebrow}>H</p>
         {/*<div className={styles.checkGrid}>*/}
         {/*  <article>*/}
         {/*

@@ -46,10 +46,10 @@ const WHEEL_TRAVEL_PER_PIXEL = 0.002; // how much the wheels travel per pixel
 const MOUSE_PARALLAX_DISTANCE = 0.025;
 const SNOW_PARTICLE_COUNT = SCENE_LIGHTING.snow.count; // number of snow particles
 const INITIAL_CAMERA_POSITION: [number, number, number] = [
-  -0.236, -0.8602, -0.2392,
+  -0.3057, -0.8569, -0.3209,
 ];
 const INITIAL_CAMERA_TARGET: [number, number, number] = [
-  0.6355, -0.7982, 2.4406,
+  0.9598, -0.8659, 2.1976,
 ];
 
 function getSnowNoise(index: number, salt: number) { // noise function for snow particles
