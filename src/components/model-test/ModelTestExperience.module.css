@@ -102,7 +102,7 @@
 
 .stage {
   position: relative;
-  min-height: 100svh;
+  min-height: 240svh;
   border-block: 1px solid #ffffff12;
   background: var(--surface);
 }

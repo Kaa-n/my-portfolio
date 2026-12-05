@@ -2,13 +2,14 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { CameraCaptureRef, CameraPose } from "./ModelCanvas";
 import styles from "./ModelTestExperience.module.css";
 
 // Ubah ke true untuk mengaktifkan kontrol kamera.
 const CAMERA_CONTROLS_ENABLED = false;
+
 
 const ModelCanvas = dynamic(() => import("./ModelCanvas"), {
   ssr: false,
@@ -155,16 +156,39 @@ export default function ModelTestExperience() {
     }
   };
 
+  const stageRef = useRef<HTMLElement | null>(null);
+  const scrollProgressRef = useRef(0);
+
+  useEffect(() => {
+    const updateScrollProgress = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const rect = stage.getBoundingClientRect();
+      const scrollDistance = rect.height - window.innerHeight;
+
+      scrollProgressRef.current =
+          scrollDistance <= 0
+              ? 0
+              : Math.min(1, Math.max(0, -rect.top / scrollDistance));
+    };
+
+    updateScrollProgress();
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    window.addEventListener("resize", updateScrollProgress);
+
+    return () => {
+      window.removeEventListener("scroll", updateScrollProgress);
+      window.removeEventListener("resize", updateScrollProgress);
+    };
+  }, []);
+
   return (
     <main className={styles.page} id="top">
-      {/*<header className={styles.header}>*/}
-      {/*  <Link className={styles.backLink} href="/">*/}
-      {/*    <span aria-hidden="true">←</span> Kembali*/}
-      {/*  </Link>*/}
 
-      {/*</header>*/}
 
       <section
+        ref={stageRef}
         aria-label="Pratinjau model Terem"
         className={styles.stage}
       >
@@ -174,10 +198,12 @@ export default function ModelTestExperience() {
             <ModelCanvas
               cameraCaptureRef={cameraCaptureRef}
               cameraControlsEnabled={CAMERA_CONTROLS_ENABLED}
+              scrollProgressRef={scrollProgressRef}
             />
           </SceneErrorBoundary>
           <div className={styles.stageOverlay}>
-            <p className={styles.stageIndex}>01</p>
+            <p className={styles.stageIndex}>RedHulk</p>
+
             <div className={styles.cameraPanel}>
               {CAMERA_CONTROLS_ENABLED && (
                 <button
@@ -189,52 +215,13 @@ export default function ModelTestExperience() {
                 </button>
               )}
             </div>
-            {/*<div className={styles.stageCaption}>*/}
-            {/*  <p className={styles.stageEyebrow}>ORBIT &amp; PAN</p>*/}
-            {/*  <h2>P.</h2>*/}
-            {/*  <p>*/}
-            {/*    O.*/}
-            {/*  </p>*/}
-            {/*</div>*/}
+
+
           </div>
         </div>
       </section>
 
-      <section className={styles.checks}>
-        <p className={styles.eyebrow}>H</p>
-        {/*<div className={styles.checkGrid}>*/}
-        {/*  <article>*/}
-        {/*
-        {/*  </article>*/}
-        {/*  <article>*/}
-        {/*
-        {/*  </article>*/}
-        {/*  <article>*/}
-        {/*
-        {/*  </article>*/}
-        {/*</div>*/}
-        {/*<Link className={styles.backLink} href="#top">*/}
-        {/*  Kembali ke atas <span aria-hidden="true">↑</span>*/}
-        {/*</Link>*/}
-        <p className={styles.credit}>
-          Model{" "}
-          <a
-            href="https://sketchfab.com/3d-models/terem-e215b6fd60ca48ddabaa77373f35176c"
-            rel="noreferrer"
-            target="_blank"
-          >
-            TEREM oleh uvnik
-          </a>
-          {" · "}
-          <a
-            href="https://creativecommons.org/licenses/by/4.0/"
-            rel="noreferrer"
-            target="_blank"
-          >
-            CC BY 4.0
-          </a>
-        </p>
-      </section>
+
     </main>
   );
 }

@@ -43,7 +43,7 @@ import { SCENE_LIGHTING } from "./sceneLighting";
 const MODEL_URL = "/models/terem-v1-pbr.glb";
 const MODEL_SCALE = 0.02; // scale of the model
 const WHEEL_TRAVEL_PER_PIXEL = 0.002; // how much the wheels travel per pixel
-const MOUSE_PARALLAX_DISTANCE = 0.025;
+const MOUSE_PARALLAX_DISTANCE = 0.015; // distance of mouse parallax effect
 const SNOW_PARTICLE_COUNT = SCENE_LIGHTING.snow.count; // number of snow particles
 const INITIAL_CAMERA_POSITION: [number, number, number] = [
   -0.3057, -0.8569, -0.3209,
@@ -51,6 +51,14 @@ const INITIAL_CAMERA_POSITION: [number, number, number] = [
 const INITIAL_CAMERA_TARGET: [number, number, number] = [
   0.9598, -0.8659, 2.1976,
 ];
+
+const END_CAMERA_POSITION = new Vector3(
+    ...INITIAL_CAMERA_POSITION,
+).add(new Vector3(0.19, 0.25, 0.18));
+
+const END_CAMERA_TARGET = new Vector3(
+    ...INITIAL_CAMERA_TARGET,
+).add(new Vector3(0.0617, -4.9, 0.2846));
 
 function getSnowNoise(index: number, salt: number) { // noise function for snow particles
   const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;// noise value
@@ -718,12 +726,75 @@ function MouseParallax() {
   return null;
 }
 
+function ScrollCamera({
+                        scrollProgressRef,
+                        prefersReducedMotion,
+                      }: {
+  scrollProgressRef: { current: number };
+  prefersReducedMotion: boolean;
+}) {
+  const { camera, frameloop, invalidate } = useThree();
+  const progress = useRef(0);
+  const target = useMemo(() => new Vector3(), []);
+  const startPosition = useMemo(
+      () => new Vector3(...INITIAL_CAMERA_POSITION),
+      [],
+  );
+  const startTarget = useMemo(
+      () => new Vector3(...INITIAL_CAMERA_TARGET),
+      [],
+  );
+
+  useEffect(() => {
+    const invalidateOnScroll = () => invalidate();
+    window.addEventListener("scroll", invalidateOnScroll, { passive: true });
+    window.addEventListener("resize", invalidateOnScroll);
+
+    return () => {
+      window.removeEventListener("scroll", invalidateOnScroll);
+      window.removeEventListener("resize", invalidateOnScroll);
+    };
+  }, [invalidate]);
+
+  useFrame((_, delta) => {
+    const desiredProgress = MathUtils.clamp(scrollProgressRef.current, 0, 1);
+
+    if (prefersReducedMotion) {
+      progress.current = desiredProgress;
+    } else {
+      progress.current +=
+          (desiredProgress - progress.current) * (1 - Math.exp(-5 * delta));
+    }
+
+    camera.position.lerpVectors(
+        startPosition,
+        END_CAMERA_POSITION,
+        progress.current,
+    );
+    target.lerpVectors(startTarget, END_CAMERA_TARGET, progress.current);
+    camera.lookAt(target);
+
+    // Saat frameloop demand, jadwalkan frame berikutnya sampai damping selesai.
+    if (
+        frameloop === "demand" &&
+        !prefersReducedMotion &&
+        Math.abs(desiredProgress - progress.current) > 0.001
+    ) {
+      invalidate();
+    }
+  });
+
+  return null;
+}
+
 export default function ModelCanvas({
   cameraCaptureRef,
   cameraControlsEnabled,
+  scrollProgressRef,
 }: {
   cameraCaptureRef: CameraCaptureRef;
   cameraControlsEnabled: boolean;
+  scrollProgressRef: { current: number };
 }) {
   const [webglAvailable] = useState(supportsWebGL2);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -767,10 +838,10 @@ export default function ModelCanvas({
         }}
       >
         {!cameraControlsEnabled && (
-          <>
-            <InitialCameraAim />
-            {!prefersReducedMotion && <MouseParallax />}
-          </>
+            <ScrollCamera
+                scrollProgressRef={scrollProgressRef}
+                prefersReducedMotion={prefersReducedMotion}
+            />
         )}
         <SceneLights />
         <Snowfall active={!prefersReducedMotion} />
