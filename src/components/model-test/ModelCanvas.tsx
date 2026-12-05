@@ -12,10 +12,10 @@ import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import {
   Suspense,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import {
   AdditiveBlending,
@@ -43,7 +43,10 @@ import { SCENE_LIGHTING } from "./sceneLighting";
 const MODEL_URL = "/models/terem-v1-pbr.glb";
 const MODEL_SCALE = 0.02; // scale of the model
 const WHEEL_TRAVEL_PER_PIXEL = 0.002; // how much the wheels travel per pixel
-const MOUSE_PARALLAX_DISTANCE = 0.015; // distance of mouse parallax effect
+const MOUSE_PARALLAX_ANGLE = MathUtils.degToRad(1.5); // distance of mouse parallax effect
+const MOUSE_PARALLAX_MAX_SPEED = 3; // normalized pointer units per second
+const SOCIAL_DOCK_PARALLAX_SCALE = 360;
+const SOCIAL_DOCK_PARALLAX_MAX = 24;
 const SNOW_PARTICLE_COUNT = SCENE_LIGHTING.snow.count; // number of snow particles
 const INITIAL_CAMERA_POSITION: [number, number, number] = [
   -0.3057, -0.8569, -0.3209,
@@ -109,7 +112,7 @@ function supportsWebGL2() {
   }
 }
 
-function AnimatedModel() {
+function AnimatedModel({ onModelReady }: { onModelReady: () => void }) {
   const { scene } = useGLTF(MODEL_URL);
   const model = useMemo(() => scene.clone(true), [scene]);
   const { invalidate } = useThree();
@@ -260,12 +263,13 @@ function AnimatedModel() {
     });
 
     invalidate();
+    onModelReady();
     return () => {
       model.remove(...blueGlowSprites);
       blueGlowMaterial.dispose();
       glowTexture.dispose();
     };
-  }, [invalidate, model]);
+  }, [invalidate, model, onModelReady]);
 
   return (
     <Center>
@@ -642,32 +646,26 @@ function ModelOrbitControls({
   );
 }
 
-function InitialCameraAim() {
-  const { camera } = useThree();
-
-  useLayoutEffect(() => {
-    camera.lookAt(...INITIAL_CAMERA_TARGET);
-  }, [camera]);
-
-  return null;
-}
-
 function getCenteredParallax(value: number) {
   const centeredValue = MathUtils.clamp(value, -1, 1);
   return Math.sign(centeredValue) * centeredValue ** 2;
 }
 
-function MouseParallax() {
-  const { camera, gl } = useThree();
-  const pointer = useRef(new Vector2());
-  const basePosition = useMemo(
+function SocialCameraParallax({
+  dockRef,
+  prefersReducedMotion,
+}: {
+  dockRef: RefObject<HTMLElement | null>;
+  prefersReducedMotion: boolean;
+}) {
+  const { camera } = useThree();
+  const startPosition = useMemo(
     () => new Vector3(...INITIAL_CAMERA_POSITION),
     [],
   );
-  const target = useMemo(() => new Vector3(...INITIAL_CAMERA_TARGET), []);
   const viewDirection = useMemo(
-    () => target.clone().sub(basePosition).normalize(),
-    [basePosition, target],
+    () => new Vector3(...INITIAL_CAMERA_TARGET).sub(startPosition).normalize(),
+    [startPosition],
   );
   const right = useMemo(
     () => viewDirection.clone().cross(new Vector3(0, 1, 0)).normalize(),
@@ -677,50 +675,32 @@ function MouseParallax() {
     () => right.clone().cross(viewDirection).normalize(),
     [right, viewDirection],
   );
-  const desiredPosition = useMemo(() => new Vector3(), []);
+  const cameraOffset = useMemo(() => new Vector3(), []);
 
-  useEffect(() => {
-    const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
+  useFrame(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
 
-      const bounds = gl.domElement.getBoundingClientRect();
-      if (bounds.width === 0 || bounds.height === 0) return;
+    if (prefersReducedMotion) {
+      dock.style.setProperty("--camera-shift-x", "0px");
+      dock.style.setProperty("--camera-shift-y", "0px");
+      return;
+    }
 
-      pointer.current.set(
-        MathUtils.clamp(
-          ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-          -1,
-          1,
-        ),
-        MathUtils.clamp(
-          ((event.clientY - bounds.top) / bounds.height) * 2 - 1,
-          -1,
-          1,
-        ),
-      );
-    };
+    cameraOffset.subVectors(camera.position, startPosition);
+    const shiftX = MathUtils.clamp(
+      -cameraOffset.dot(right) * SOCIAL_DOCK_PARALLAX_SCALE,
+      -SOCIAL_DOCK_PARALLAX_MAX,
+      SOCIAL_DOCK_PARALLAX_MAX,
+    );
+    const shiftY = MathUtils.clamp(
+      cameraOffset.dot(up) * SOCIAL_DOCK_PARALLAX_SCALE,
+      -SOCIAL_DOCK_PARALLAX_MAX,
+      SOCIAL_DOCK_PARALLAX_MAX,
+    );
 
-    window.addEventListener("pointermove", handlePointerMove);
-
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-    };
-  }, [gl]);
-
-  useFrame((_, delta) => {
-    desiredPosition
-      .copy(basePosition)
-      .addScaledVector(
-        right,
-        getCenteredParallax(pointer.current.x) * MOUSE_PARALLAX_DISTANCE,
-      )
-      .addScaledVector(
-        up,
-        -getCenteredParallax(pointer.current.y) * MOUSE_PARALLAX_DISTANCE,
-      );
-
-    camera.position.lerp(desiredPosition, 1 - Math.exp(-5 * delta));
-    camera.lookAt(target);
+    dock.style.setProperty("--camera-shift-x", `${shiftX.toFixed(2)}px`);
+    dock.style.setProperty("--camera-shift-y", `${shiftY.toFixed(2)}px`);
   });
 
   return null;
@@ -733,8 +713,15 @@ function ScrollCamera({
   scrollProgressRef: { current: number };
   prefersReducedMotion: boolean;
 }) {
-  const { camera, frameloop, invalidate } = useThree();
+  const { camera, frameloop, invalidate, gl } = useThree();
   const progress = useRef(0);
+  const pointer = useRef(new Vector2());
+  const smoothedPointer = useRef(new Vector2());
+  const pointerDelta = useMemo(() => new Vector2(), []);
+  const orbitOffset = useMemo(() => new Vector3(), []);
+  const orbitCenter = useMemo(() => new Vector3(), []);
+  const sphericalRef = useRef(new Spherical());
+  const basePosition = useMemo(() => new Vector3(), []);
   const target = useMemo(() => new Vector3(), []);
   const startPosition = useMemo(
       () => new Vector3(...INITIAL_CAMERA_POSITION),
@@ -756,29 +743,104 @@ function ScrollCamera({
     };
   }, [invalidate]);
 
+  useEffect(() => {
+    pointer.current.set(0, 0);
+    smoothedPointer.current.set(0, 0);
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (prefersReducedMotion || event.pointerType !== "mouse") return;
+
+      const bounds = gl.domElement.getBoundingClientRect();
+      const insideCanvas =
+          event.clientX >= bounds.left &&
+          event.clientX <= bounds.right &&
+          event.clientY >= bounds.top &&
+          event.clientY <= bounds.bottom;
+
+      if (!bounds.width || !bounds.height || !insideCanvas) return;
+
+      pointer.current.set(
+          MathUtils.clamp(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -1, 1),
+          MathUtils.clamp(((event.clientY - bounds.top) / bounds.height) * 2 - 1, -1, 1),
+      );
+
+      // Perlu untuk meminta frame baru saat frameloop memakai "demand".
+      invalidate();
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+    };
+  }, [gl, invalidate, prefersReducedMotion]);
+
   useFrame((_, delta) => {
+    const spherical = sphericalRef.current;
     const desiredProgress = MathUtils.clamp(scrollProgressRef.current, 0, 1);
 
     if (prefersReducedMotion) {
       progress.current = desiredProgress;
+      smoothedPointer.current.set(0, 0);
     } else {
+      const frameDelta = Math.min(delta, 0.05);
       progress.current +=
           (desiredProgress - progress.current) * (1 - Math.exp(-5 * delta));
+      pointerDelta
+          .subVectors(pointer.current, smoothedPointer.current)
+          .multiplyScalar(1 - Math.exp(-8 * frameDelta));
+      const pointerStep = pointerDelta.length();
+      const maxPointerStep = MOUSE_PARALLAX_MAX_SPEED * frameDelta;
+
+      if (pointerStep > maxPointerStep) {
+        pointerDelta.multiplyScalar(maxPointerStep / pointerStep);
+      }
+
+      smoothedPointer.current.add(pointerDelta);
     }
 
-    camera.position.lerpVectors(
+    basePosition.lerpVectors(
         startPosition,
         END_CAMERA_POSITION,
         progress.current,
     );
     target.lerpVectors(startTarget, END_CAMERA_TARGET, progress.current);
-    camera.lookAt(target);
 
-    // Saat frameloop demand, jadwalkan frame berikutnya sampai damping selesai.
+    // Pose dasar berasal dari scroll; parallax hanya menjadi offset tambahan.
+    camera.position.copy(basePosition);
+
+    if (!prefersReducedMotion) {
+      // Pusat orbit berada 80% dari kamera menuju target (20% lebih dekat).
+      orbitCenter.lerpVectors(basePosition, target, 0.2);
+      orbitOffset.copy(basePosition).sub(orbitCenter);
+      spherical.setFromVector3(orbitOffset);
+
+      spherical.theta +=
+          getCenteredParallax(smoothedPointer.current.x) * MOUSE_PARALLAX_ANGLE;
+      spherical.phi +=
+          getCenteredParallax(smoothedPointer.current.y) * MOUSE_PARALLAX_ANGLE;
+      spherical.phi = MathUtils.clamp(spherical.phi, 0.05, Math.PI - 0.05);
+
+      camera.position.copy(orbitCenter).add(orbitOffset.setFromSpherical(spherical));
+
+      camera.lookAt(orbitCenter);
+
+    }
+
+
+
+    // Di mode demand, teruskan frame selama gerakan scroll atau pointer belum stabil.
+    const scrollStillMoving =
+        Math.abs(desiredProgress - progress.current) > 0.001;
+    const pointerStillMoving =
+        pointer.current.distanceToSquared(smoothedPointer.current) > 0.000001;
+
     if (
         frameloop === "demand" &&
         !prefersReducedMotion &&
-        Math.abs(desiredProgress - progress.current) > 0.001
+        (scrollStillMoving || pointerStillMoving)
     ) {
       invalidate();
     }
@@ -790,11 +852,15 @@ function ScrollCamera({
 export default function ModelCanvas({
   cameraCaptureRef,
   cameraControlsEnabled,
+  socialDockRef,
   scrollProgressRef,
+  onModelReady,
 }: {
   cameraCaptureRef: CameraCaptureRef;
   cameraControlsEnabled: boolean;
+  socialDockRef: RefObject<HTMLElement | null>;
   scrollProgressRef: { current: number };
+  onModelReady: () => void;
 }) {
   const [webglAvailable] = useState(supportsWebGL2);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -842,6 +908,10 @@ export default function ModelCanvas({
           toneMappingExposure: SCENE_LIGHTING.render.toneMappingExposure,
         }}
       >
+        <SocialCameraParallax
+          dockRef={socialDockRef}
+          prefersReducedMotion={prefersReducedMotion}
+        />
         {!cameraControlsEnabled && (
             <ScrollCamera
                 scrollProgressRef={scrollProgressRef}
@@ -854,7 +924,7 @@ export default function ModelCanvas({
           <ModelOrbitControls cameraCaptureRef={cameraCaptureRef} />
         )}
         <Suspense fallback={null}>
-          <AnimatedModel />
+          <AnimatedModel onModelReady={onModelReady} />
         </Suspense>
         <EffectComposer multisampling={0}>
           <Bloom
