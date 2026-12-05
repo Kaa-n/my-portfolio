@@ -827,7 +827,12 @@ export default function ModelCanvas({
     <div className={styles.canvasLayer}>
       <Canvas
         shadows="percentage"
-        camera={{ fov: 40, position: INITIAL_CAMERA_POSITION }}
+        camera={{
+          fov: 40,
+          near: 0.01, //jarak minimun kamera untuk merender
+          far: 100,
+          position: INITIAL_CAMERA_POSITION }}
+          // properti kamera
         dpr={SCENE_LIGHTING.render.dpr}
         frameloop={prefersReducedMotion ? "demand" : "always"}
         gl={{
