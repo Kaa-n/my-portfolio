@@ -709,9 +709,11 @@ function SocialCameraParallax({
 function ScrollCamera({
                         scrollProgressRef,
                         prefersReducedMotion,
+                        motionPaused,
                       }: {
   scrollProgressRef: { current: number };
   prefersReducedMotion: boolean;
+  motionPaused: boolean;
 }) {
   const { camera, frameloop, invalidate, gl } = useThree();
   const progress = useRef(0);
@@ -748,7 +750,13 @@ function ScrollCamera({
     smoothedPointer.current.set(0, 0);
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (prefersReducedMotion || event.pointerType !== "mouse") return;
+      if (
+        prefersReducedMotion ||
+        motionPaused ||
+        event.pointerType !== "mouse"
+      ) {
+        return;
+      }
 
       const bounds = gl.domElement.getBoundingClientRect();
       const insideCanvas =
@@ -775,30 +783,35 @@ function ScrollCamera({
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
     };
-  }, [gl, invalidate, prefersReducedMotion]);
+  }, [gl, invalidate, motionPaused, prefersReducedMotion]);
 
   useFrame((_, delta) => {
     const spherical = sphericalRef.current;
     const desiredProgress = MathUtils.clamp(scrollProgressRef.current, 0, 1);
 
     if (prefersReducedMotion) {
-      progress.current = desiredProgress;
+      pointer.current.set(0, 0);
       smoothedPointer.current.set(0, 0);
     } else {
       const frameDelta = Math.min(delta, 0.05);
       progress.current +=
           (desiredProgress - progress.current) * (1 - Math.exp(-5 * delta));
-      pointerDelta
-          .subVectors(pointer.current, smoothedPointer.current)
-          .multiplyScalar(1 - Math.exp(-8 * frameDelta));
-      const pointerStep = pointerDelta.length();
-      const maxPointerStep = MOUSE_PARALLAX_MAX_SPEED * frameDelta;
+      if (motionPaused) {
+        pointer.current.set(0, 0);
+        smoothedPointer.current.set(0, 0);
+      } else {
+        pointerDelta
+            .subVectors(pointer.current, smoothedPointer.current)
+            .multiplyScalar(1 - Math.exp(-8 * frameDelta));
+        const pointerStep = pointerDelta.length();
+        const maxPointerStep = MOUSE_PARALLAX_MAX_SPEED * frameDelta;
 
-      if (pointerStep > maxPointerStep) {
-        pointerDelta.multiplyScalar(maxPointerStep / pointerStep);
+        if (pointerStep > maxPointerStep) {
+          pointerDelta.multiplyScalar(maxPointerStep / pointerStep);
+        }
+
+        smoothedPointer.current.add(pointerDelta);
       }
-
-      smoothedPointer.current.add(pointerDelta);
     }
 
     basePosition.lerpVectors(
@@ -811,7 +824,7 @@ function ScrollCamera({
     // Pose dasar berasal dari scroll; parallax hanya menjadi offset tambahan.
     camera.position.copy(basePosition);
 
-    if (!prefersReducedMotion) {
+    if (!prefersReducedMotion && !motionPaused) {
       // Pusat orbit berada 80% dari kamera menuju target (20% lebih dekat).
       orbitCenter.lerpVectors(basePosition, target, 0.2);
       orbitOffset.copy(basePosition).sub(orbitCenter);
@@ -826,7 +839,8 @@ function ScrollCamera({
       camera.position.copy(orbitCenter).add(orbitOffset.setFromSpherical(spherical));
 
       camera.lookAt(orbitCenter);
-
+    } else {
+      camera.lookAt(target);
     }
 
 
@@ -835,6 +849,7 @@ function ScrollCamera({
     const scrollStillMoving =
         Math.abs(desiredProgress - progress.current) > 0.001;
     const pointerStillMoving =
+        !motionPaused &&
         pointer.current.distanceToSquared(smoothedPointer.current) > 0.000001;
 
     if (
@@ -852,12 +867,20 @@ function ScrollCamera({
 export default function ModelCanvas({
   cameraCaptureRef,
   cameraControlsEnabled,
+  decorative = false,
+  language = "id",
+  motionPaused = false,
+  onModelUnavailable,
   socialDockRef,
   scrollProgressRef,
   onModelReady,
 }: {
   cameraCaptureRef: CameraCaptureRef;
   cameraControlsEnabled: boolean;
+  decorative?: boolean;
+  language?: "en" | "id";
+  motionPaused?: boolean;
+  onModelUnavailable?: () => void;
   socialDockRef: RefObject<HTMLElement | null>;
   scrollProgressRef: { current: number };
   onModelReady: () => void;
@@ -878,12 +901,21 @@ export default function ModelCanvas({
       motionPreference.removeEventListener("change", updateMotionPreference);
   }, []);
 
+  useEffect(() => {
+    if (!webglAvailable) onModelUnavailable?.();
+  }, [onModelUnavailable, webglAvailable]);
+
   if (webglAvailable !== true) {
     return (
       <div className={styles.canvasLayer}>
-        <div className={styles.sceneMessage} role="status">
-          Browser ini tidak menyediakan WebGL 2. Silakan coba browser atau
-          perangkat lain.
+        <div
+          aria-hidden={decorative ? true : undefined}
+          className={styles.sceneMessage}
+          role="status"
+        >
+          {language === "en"
+            ? "This browser does not support WebGL 2. Try another browser or device."
+            : "Browser ini tidak menyediakan WebGL 2. Silakan coba browser atau perangkat lain."}
         </div>
       </div>
     );
@@ -892,6 +924,7 @@ export default function ModelCanvas({
   return (
     <div className={styles.canvasLayer}>
       <Canvas
+        aria-hidden={decorative ? true : undefined}
         shadows="percentage"
         camera={{
           fov: 40,
@@ -900,7 +933,7 @@ export default function ModelCanvas({
           position: INITIAL_CAMERA_POSITION }}
           // properti kamera
         dpr={SCENE_LIGHTING.render.dpr}
-        frameloop={prefersReducedMotion ? "demand" : "always"}
+        frameloop={prefersReducedMotion || motionPaused ? "demand" : "always"}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
@@ -916,10 +949,11 @@ export default function ModelCanvas({
             <ScrollCamera
                 scrollProgressRef={scrollProgressRef}
                 prefersReducedMotion={prefersReducedMotion}
+                motionPaused={motionPaused}
             />
         )}
         <SceneLights />
-        <Snowfall active={!prefersReducedMotion} />
+        <Snowfall active={!prefersReducedMotion && !motionPaused} />
         {cameraControlsEnabled && (
           <ModelOrbitControls cameraCaptureRef={cameraCaptureRef} />
         )}

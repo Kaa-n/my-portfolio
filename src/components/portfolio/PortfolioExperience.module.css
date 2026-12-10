@@ -1,0 +1,779 @@
+.page {
+  --surface: #0b0b0d;
+  --surface-low: #121216;
+  --surface-mid: #18181d;
+  --outline: #27272e;
+  --control-outline: #77777f;
+  --ink: #f5f3ee;
+  --muted: #a8a6a1;
+  --accent: #ff4d29;
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  font-family: var(--font-dm-sans), sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.skipLink {
+  position: fixed;
+  z-index: 20;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1rem;
+  transform: translateY(-160%);
+  border: 1px solid var(--control-outline);
+  background: var(--surface-mid);
+  color: var(--ink);
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.skipLink:hover {
+  background: #202026;
+}
+
+.skipLink:active {
+  color: var(--accent);
+}
+
+.modelBackground {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: #021125;
+  pointer-events: none;
+}
+
+.modelBackground :global(canvas) {
+  pointer-events: none;
+}
+
+.sceneNotice {
+  position: fixed;
+  z-index: 4;
+  top: 8rem;
+  left: 50%;
+  display: flex;
+  width: min(32rem, calc(100% - 2rem));
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--control-outline);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  pointer-events: auto;
+}
+
+.sceneNotice p {
+  margin: 0;
+}
+
+.sceneRetry {
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--control-outline);
+  border-radius: 9999px;
+  background: var(--surface-mid);
+  color: var(--ink);
+  font: inherit;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.audioToggle {
+  position: fixed;
+  z-index: 12;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.audioToggle:hover,
+.audioToggle[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.audioToggle:active {
+  transform: translateY(1px);
+}
+
+.audioToggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.audioIndicator {
+  display: inline-flex;
+  height: 1rem;
+  align-items: center;
+  gap: 0.15rem;
+  color: currentColor;
+}
+
+.audioBar {
+  width: 0.12rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.audioIndicatorActive .audioBar {
+  animation: audioWave 0.75s ease-in-out infinite alternate;
+}
+
+.audioIndicatorActive .audioBar:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.audioIndicatorActive .audioBar:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+@keyframes audioWave {
+  from {
+    transform: scaleY(0.65);
+  }
+
+  to {
+    transform: scaleY(2.2);
+  }
+}
+
+.dockHeader {
+  position: relative;
+  z-index: 2;
+  height: 0;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+.cameraJourney {
+  position: relative;
+  height: 130svh;
+}
+
+.stickyHero {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+.sectionIndex,
+.projectIndex,
+.projectCategory {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-fira-code), monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionIndex,
+.projectCategory {
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.aboutCopy h1,
+.projectsIntro h2,
+.dialogHeader h2 {
+  margin: 1rem 0 0;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.aboutCopy h1 {
+  max-width: 18ch;
+  margin-top: 0;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  overflow-wrap: anywhere;
+}
+
+.sceneStatus {
+  position: fixed;
+  z-index: 11;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  width: min(30rem, calc(100% - 2rem));
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--control-outline);
+  border-radius: 4px;
+  background: rgb(11 11 13 / 94%);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.projectOpenButton,
+.dialogClose {
+  min-height: 2.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--control-outline);
+  border-radius: 9999px;
+  background: var(--surface-mid);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.siteName {
+  position: fixed;
+  z-index: 11;
+  top: 1rem;
+  right: 1rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.projectOpenButton:hover,
+.dialogClose:hover,
+.sceneRetry:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.projectOpenButton:active,
+.dialogClose:active,
+.sceneRetry:active {
+  transform: translateY(1px);
+}
+
+.aboutSection,
+.projectsSection,
+.siteFooter {
+  position: relative;
+  background: rgb(11 11 13 / 0.37);
+  /*background */
+}
+
+.aboutSection {
+  padding: clamp(6rem, 8vw, 8rem) 2rem;
+  padding-top: 12rem;
+  border-top: 1px solid var(--outline);
+  border-bottom: 1px solid var(--outline);
+}
+
+.aboutLayout,
+.projectsSection,
+.footerContent {
+  width: min(100%, 82.5rem);
+  margin-inline: auto;
+}
+
+.aboutLayout {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.aboutLayout > .sectionIndex {
+  grid-column: span 4;
+}
+
+.aboutCopy {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.aboutCopy h1 {
+  max-width: 18ch;
+  margin-top: 0;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+}
+
+.aboutCopy > p {
+  max-width: 45rem;
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.75;
+}
+
+.projectsSection {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding: clamp(6rem, 8vw, 8rem) 2rem;
+}
+
+.projectsIntro {
+  grid-column: span 4;
+  min-width: 0;
+  align-self: start;
+}
+
+.projectsIntro h2 {
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  overflow-wrap: anywhere;
+}
+
+.projectsIntro > p:last-child {
+  max-width: 25rem;
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.projectList {
+  grid-column: span 8;
+  min-width: 0;
+  border-top: 1px solid var(--outline);
+}
+
+.projectRow {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  min-width: 0;
+  gap: 1.5rem;
+  align-items: center;
+  scroll-margin-top: 4rem;
+  padding: 1.5rem 1rem;
+  margin-bottom: 4rem;
+  margin-right: 4rem;
+  border-bottom: 1px solid var(--outline);
+  border-radius: 4px;
+  transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.projectRow:hover,
+.projectRow:focus-within {
+  background: var(--surface-low);
+  /*project hover*/
+}
+
+.projectIndex {
+  grid-column: span 1;
+  align-self: start;
+  padding-top: 0.25rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
+}
+
+.projectRow:hover .projectIndex,
+.projectRow:focus-within .projectIndex {
+  color: var(--accent);
+}
+
+.projectCopy {
+  grid-column: span 5;
+  min-width: 0;
+}
+
+.projectCategory {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.projectCopy h3 {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: color 150ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.projectRow:hover .projectCopy h3,
+.projectRow:focus-within .projectCopy h3 {
+  color: var(--accent);
+  transform: translateX(0.35rem);
+}
+
+.projectSummary {
+  max-width: 44rem;
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.projectPreview {
+  grid-column: span 4;
+  display: block;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  background: var(--surface-mid);
+  opacity: 0;
+  transform: translateY(0.5rem);
+  visibility: hidden;
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 320ms;
+}
+
+.projectPreviewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.projectRow:hover .projectPreview,
+.projectRow:focus-within .projectPreview {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.projectOpenButton {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.projectActions {
+  grid-column: span 2;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.projectRepoAction {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.privateRepoNote {
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.emptyState {
+  margin: 0;
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--outline);
+  color: var(--muted);
+}
+
+.siteFooter {
+  padding: 2rem;
+  border-top: 1px solid var(--outline);
+}
+
+.footerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.footerNote,
+.modelCredit p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.modelCredit a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.modelCredit a:hover {
+  color: var(--accent);
+}
+
+.projectDialog {
+  width: min(54rem, calc(100% - 2rem));
+  max-height: min(88svh, 52rem);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: var(--surface-mid);
+  color: var(--ink);
+}
+
+.projectDialog::backdrop {
+  background: rgb(0 0 0 / 78%);
+}
+
+.dialogContent {
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--outline);
+}
+
+.dialogHeader h2 {
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.dialogClose {
+  flex: 0 0 auto;
+  min-width: 4.5rem;
+}
+
+.dialogSummary {
+  max-width: 45rem;
+  margin: 1.5rem 0 2.5rem;
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.dialogSections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+.dialogSections section,
+.technologySection,
+.projectNote {
+  padding-top: 1rem;
+  border-top: 1px solid var(--outline);
+}
+
+.dialogSections h3,
+.technologySection h3,
+.projectNote h3 {
+  margin: 0;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.dialogSections p,
+.technologySection p,
+.projectNote p {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.technologySection,
+.projectNote {
+  margin-top: 2rem;
+}
+
+.technologySection p {
+  font-family: var(--font-fira-code), monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.projectNote {
+  padding: 1rem;
+  border: 1px solid var(--outline);
+  border-top: 2px solid var(--accent);
+  background: var(--surface-low);
+}
+
+.sceneRetry:focus-visible,
+.projectOpenButton:focus-visible,
+.dialogClose:focus-visible,
+.backToTop:focus-visible,
+.modelCredit a:focus-visible,
+.skipLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.backToTop:active,
+.modelCredit a:active {
+  color: var(--accent);
+}
+
+@media (max-width: 1050px) {
+  .projectRow {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .projectIndex {
+    grid-column: 1;
+  }
+
+  .projectCopy,
+  .projectPreview,
+  .projectActions {
+    grid-column: 2;
+  }
+
+  .projectActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .projectOpenButton {
+    width: auto;
+  }
+
+  .projectRepoAction {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .privateRepoNote {
+    text-align: left;
+  }
+}
+
+@media (max-width: 760px) {
+  .aboutLayout,
+  .projectsSection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aboutSection {
+    padding: 3rem 1rem;
+  }
+
+  .aboutLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .projectsSection {
+    gap: 2rem;
+    padding: 3rem 1rem;
+  }
+
+  .aboutLayout > .sectionIndex,
+  .aboutCopy,
+  .projectsIntro,
+  .projectList {
+    grid-column: 1;
+  }
+
+  .aboutCopy h1,
+  .projectsIntro h2 {
+    font-size: clamp(1.75rem, 7vw, 2.2rem);
+  }
+
+  .projectRow {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+  }
+
+  .projectPreview {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+  }
+
+  .siteFooter {
+    padding: 2rem 1rem;
+  }
+
+  .footerContent {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .dialogSections {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+@media (hover: none) {
+  .projectPreview {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+  }
+}
+
+@media (max-width: 420px) {
+  .dialogHeader {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .dialogClose {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backToTop,
+  .projectRow,
+  .projectIndex,
+  .projectCopy h3,
+  .projectPreview,
+  .projectOpenButton,
+  .dialogClose,
+  .sceneRetry {
+    transition: none;
+  }
+
+  .projectCopy h3,
+  .projectPreview {
+    transform: none;
+  }
+
+  .audioIndicatorActive .audioBar {
+    animation: none;
+  }
+}

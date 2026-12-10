@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="background" x1="72" y1="54" x2="888" y2="486" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#202127" />
+      <stop offset="1" stop-color="#101014" />
+    </linearGradient>
+    <linearGradient id="accent" x1="204" y1="125" x2="746" y2="426" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF7758" />
+      <stop offset="1" stop-color="#C93520" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h960v540H0z" />
+  <circle cx="746" cy="142" r="142" fill="url(#accent)" fill-opacity=".78" />
+  <path d="M0 402 255 170l177 168 120-106 408 308H0V402Z" fill="#292A30" />
+  <path d="m0 470 269-191 189 158 162-114 340 217H0v-70Z" fill="#3A3A40" />
+  <path d="M74 78h190M74 98h120" stroke="#A8A6A1" stroke-opacity=".55" stroke-width="2" />
+  <rect x="74" y="424" width="812" height="1" fill="#A8A6A1" fill-opacity=".4" />
+  <text x="74" y="472" fill="#F5F3EE" font-family="monospace" font-size="17" letter-spacing="3">PROJECT PREVIEW</text>
+  <text x="886" y="472" fill="#A8A6A1" font-family="monospace" font-size="14" text-anchor="end">SAMPLE IMAGE</text>
+</svg>

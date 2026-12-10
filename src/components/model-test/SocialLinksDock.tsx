@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { RefObject } from "react";
 import styles from "./SocialLinksDock.module.css";
@@ -7,22 +8,30 @@ import styles from "./SocialLinksDock.module.css";
 const socialLinks = [
     {
         name: "Instagram",
-        href: "https://www.instagram.com/USERNAME/",
         icon: "instagram",
+        href: "https://instagram.com/na_yrsa__",
+        username: "@na_yrsa__",
     },
     {
         name: "GitHub",
-        href: "https://github.com/YOUR-USERNAME",
         icon: "github",
+        href: "https://github.com/Kaa-n",
+        username: "Kaa-n",
     },
     {
         name: "LinkedIn",
-        href: "https://www.linkedin.com/in/YOUR-USERNAME/",
         icon: "linkedin",
+        href: "https://www.linkedin.com/in/udhena-yurisaram-9a6815453",
+        username: "Udhena Yurisaram",
     },
 ] as const;
 
 type SocialIconName = (typeof socialLinks)[number]["icon"];
+
+type NavigationLink = {
+    label: string;
+    href: string;
+};
 
 function SocialIcon({ name }: { name: SocialIconName }) {
     if (name === "instagram") {
@@ -90,39 +99,119 @@ function resetParallax(event: ReactPointerEvent<HTMLElement>) {
 
 export default function SocialLinksDock({
     dockRef,
+    navigationLinks = [],
+    showSocialProfiles = true,
+    variant = "social",
     onAudioEnter,
     onAudioLeave,
 }: {
     dockRef: RefObject<HTMLElement | null>;
-    onAudioEnter: (event: ReactPointerEvent<HTMLElement>) => void;
-    onAudioLeave: () => void;
+    navigationLinks?: NavigationLink[];
+    showSocialProfiles?: boolean;
+    variant?: "social" | "portfolio";
+    onAudioEnter?: (event: ReactPointerEvent<HTMLElement>) => void;
+    onAudioLeave?: () => void;
 }) {
+    useEffect(() => {
+        if (variant !== "portfolio") return;
+
+        const dock = dockRef.current;
+        if (!dock) return;
+
+        const slowWheelScroll = (event: WheelEvent) => {
+            if (event.ctrlKey || event.deltaY === 0) return;
+
+            event.preventDefault();
+            window.scrollBy(0, event.deltaY * 0.2);
+        };
+
+        dock.addEventListener("wheel", slowWheelScroll, { passive: false });
+        return () => dock.removeEventListener("wheel", slowWheelScroll);
+    }, [dockRef, variant]);
+
+    const dockContent = (
+        <div className={styles.panel}>
+            {showSocialProfiles && (
+                <div className={styles.profilePlaceholders}>
+                    {socialLinks.map((link) => (
+                        <a
+                            className={styles.profilePlaceholder}
+                            href={link.href}
+                            key={link.name}
+                            rel="noreferrer"
+                            target="_blank"
+                        >
+                            <SocialIcon name={link.icon} />
+                            <span className={styles.profileText}>
+                                <span className={styles.profileName}>{link.name}</span>
+                                <span className={styles.profileStatus}>{link.username}</span>
+                            </span>
+                        </a>
+                    ))}
+                </div>
+            )}
+
+            {navigationLinks.length > 0 && (
+                <div className={styles.navigationLinks}>
+                    {navigationLinks.map((link) => (
+                        <a
+                            className={styles.navigationLink}
+                            href={link.href}
+                            key={link.href}
+                        >
+                            {link.label}
+                        </a>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+
+    const scrollHint = variant === "portfolio" && (
+        <div className={styles.scrollHint}>
+            <span>scroll</span>
+            <svg
+                aria-hidden="true"
+                className={styles.scrollArrow}
+                viewBox="0 0 16 16"
+                fill="none"
+            >
+                <path
+                    d="M8 2.5v10m0 0 4-4m-4 4-4-4"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.5"
+                />
+            </svg>
+        </div>
+    );
+
+    const dockProps = {
+        className: `${styles.dock} ${
+            variant === "portfolio" ? styles.portfolioDock : ""
+        }`,
+        onPointerMove: updateParallax,
+        onPointerEnter: onAudioEnter,
+        onPointerLeave: (event: ReactPointerEvent<HTMLElement>) => {
+            resetParallax(event);
+            onAudioLeave?.();
+        },
+        ref: dockRef,
+    };
+
+    if (navigationLinks.length > 0) {
+        return (
+            <nav aria-label="Portfolio navigation" {...dockProps}>
+                {dockContent}
+                {scrollHint}
+            </nav>
+        );
+    }
+
     return (
-        <nav
-            ref={dockRef}
-            aria-label="Tautan media sosial"
-            className={styles.dock}
-            onPointerMove={updateParallax}
-            onPointerEnter={onAudioEnter}
-            onPointerLeave={(event) => {
-                resetParallax(event);
-                onAudioLeave();
-            }}
-        >
-            <div className={styles.panel}>
-                {socialLinks.map((link) => (
-                    <a
-                        key={link.name}
-                        aria-label={link.name}
-                        className={styles.socialLink}
-                        href={link.href}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                    >
-                        <SocialIcon name={link.icon} />
-                    </a>
-                ))}
-            </div>
-        </nav>
+        <aside aria-label="Social profile placeholders" {...dockProps}>
+            {dockContent}
+        </aside>
     );
 }
