@@ -578,6 +578,225 @@
   line-height: 1.7;
 }
 
+.projectGallerySection {
+  margin-bottom: 2.5rem;
+}
+
+.projectGallerySection > h3 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.projectGallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.projectGalleryItem {
+  min-width: 0;
+  margin: 0;
+}
+
+.projectGalleryFrame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  background: var(--surface-low);
+}
+
+.projectGalleryImage {
+  object-fit: contain;
+}
+
+.caseStudy {
+  display: grid;
+  gap: 3rem;
+  margin-top: 1rem;
+}
+
+.caseStudyIntro,
+.caseStudyAudienceSection,
+.caseStudyWorkflowSection,
+.caseStudyFocusSection,
+.caseStudyEvaluation {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--outline);
+}
+
+.caseStudyIntro,
+.caseStudyEvaluation {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 2rem;
+}
+
+.caseStudy h3 {
+  margin: 0;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.caseStudyIntroCopy {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.caseStudyIntroCopy p,
+.caseStudyNote,
+.caseStudyAudience p,
+.caseStudyWorkflow p,
+.caseStudyFact dd span,
+.caseStudyScoreDetail,
+.caseStudyFinding div > p,
+.caseStudyScope {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.caseStudyIntroCopy p:first-child {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.caseStudySectionHeading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.caseStudyNote {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.caseStudyAudienceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+  margin-top: 1.5rem;
+}
+
+.caseStudyAudience {
+  padding-top: 1rem;
+  border-top: 1px solid var(--outline);
+}
+
+.caseStudyAudience h4,
+.caseStudyWorkflow h4,
+.caseStudyFinding h4 {
+  margin: 0;
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.caseStudyAudience p,
+.caseStudyWorkflow p,
+.caseStudyFinding div > p {
+  margin-top: 0.5rem;
+}
+
+.caseStudyWorkflowList {
+  margin-top: 1.25rem;
+}
+
+.caseStudyWorkflow {
+  display: grid;
+  grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr);
+  gap: 1rem 2rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--outline);
+}
+
+.caseStudyFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2rem;
+  margin: 1.25rem 0 0;
+}
+
+.caseStudyFact {
+  padding: 1rem 0;
+  border-top: 1px solid var(--outline);
+}
+
+.caseStudyFact dt {
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-weight: 500;
+}
+
+.caseStudyFact dd {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0;
+}
+
+.caseStudyFact dd strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.caseStudyEvaluationLead {
+  align-self: start;
+}
+
+.caseStudyScore {
+  margin: 1.5rem 0 0;
+  color: var(--accent);
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-size: clamp(3.5rem, 9vw, 6rem);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+.caseStudyScoreLabel {
+  margin: 0.65rem 0 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.caseStudyScoreDetail {
+  margin-top: 0.65rem;
+}
+
+.caseStudyEvaluationFindings {
+  display: grid;
+}
+
+.caseStudyFinding {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--outline);
+}
+
+.caseStudyFindingValue {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-fira-code), monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.caseStudyScope {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid var(--outline);
+  font-size: 0.9rem;
+}
+
 .dialogSections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -616,6 +835,35 @@
 .technologySection p {
   font-family: var(--font-fira-code), monospace;
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.technologyGroups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2rem;
+  margin: 0.75rem 0 0;
+}
+
+.technologyGroup {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.3fr);
+  gap: 0.5rem 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--outline);
+}
+
+.technologyGroup dt {
+  font-family: var(--font-instrument-sans), sans-serif;
+  font-weight: 500;
+}
+
+.technologyGroup dd {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-fira-code), monospace;
+  font-size: 0.78rem;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
@@ -733,6 +981,35 @@
   .dialogSections {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+
+  .caseStudyIntro,
+  .caseStudyEvaluation {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .caseStudyAudienceGrid,
+  .caseStudyFacts {
+    grid-template-columns: 1fr;
+  }
+
+  .caseStudyWorkflow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .technologyGroups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .technologyGroup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .projectGallery {
+    grid-template-columns: 1fr;
   }
 }
 
